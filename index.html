@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SolarTrack">
+  <meta name="theme-color" content="#0a0e1a">
+  <meta name="description" content="Evidence práce na solárních polích">
+
+  <title>SolarTrack</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- CONFIRM DIALOG -->
+  <div class="confirm-overlay" id="confirmOverlay">
+    <div class="confirm-box">
+      <h3 id="confirmTitle">Potvrdit</h3>
+      <p id="confirmMessage">Opravdu chcete pokračovat?</p>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" onclick="closeConfirm()">Zrušit</button>
+        <button class="btn btn-danger" id="confirmBtn" onclick="">Smazat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="app-logo">
+        <div class="logo-icon">☀️</div>
+        <div>
+          <div class="app-title">SolarTrack</div>
+          <div class="app-subtitle">Evidence práce</div>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-secondary" onclick="openPage('settings')" title="Nastavení">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div class="header-project" id="headerProject" style="display:none">
+      <select id="projectSelect" onchange="onProjectChange()">
+        <option value="">Vyber projekt...</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- ============ STRÁNKA: ZÁZNAMY ============ -->
+  <div class="page active" id="pageDashboard">
+    <div id="dashboardContent">
+      <!-- Dynamický obsah -->
+    </div>
+  </div>
+
+  <!-- ============ STRÁNKA: PŘEHLEDY ============ -->
+  <div class="page" id="pageStats">
+    <h2 class="page-title">📊 Přehledy</h2>
+
+    <div class="month-picker">
+      <label style="margin:0;white-space:nowrap">Měsíc:</label>
+      <input type="month" id="statsMonth" onchange="loadStats()">
+      <button class="btn btn-sm btn-secondary" onclick="document.getElementById('statsMonth').value='';loadStats()">Vše</button>
+    </div>
+
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <div class="stat-value blue" id="statHours">0</div>
+        <div class="stat-label">Celkem hodin</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value amber" id="statStrings">0</div>
+        <div class="stat-label">Celkem stringů</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value green" id="statDays">0</div>
+        <div class="stat-label">Pracovních dnů</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value blue" id="statAvg">0</div>
+        <div class="stat-label">Ø hodin / den</div>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-title">Hodiny / den</div>
+      <div class="chart-wrapper"><canvas id="chartHours"></canvas></div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-title">Stringy / den</div>
+      <div class="chart-wrapper"><canvas id="chartStrings"></canvas></div>
+    </div>
+
+    <div class="chart-container">
+      <div class="chart-title">Hodinovka vs Úkol</div>
+      <div class="chart-wrapper"><canvas id="chartComparison"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ============ STRÁNKA: ZAMĚSTNANCI ============ -->
+  <div class="page" id="pageEmployees">
+    <h2 class="page-title">👷 Zaměstnanci</h2>
+    <div class="inline-add">
+      <input type="text" id="newEmployeeName" placeholder="Jméno zaměstnance" enterkeyhint="done">
+      <button class="btn btn-primary btn-icon" onclick="addNewEmployee()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+    <div id="employeeList">
+      <!-- Dynamický obsah -->
+    </div>
+  </div>
+
+  <!-- ============ STRÁNKA: NASTAVENÍ ============ -->
+  <div class="page" id="pageSettings">
+    <h2 class="page-title">⚙️ Nastavení</h2>
+
+    <h3 style="font-size:15px;margin-bottom:12px;color:var(--text-secondary)">Projekty</h3>
+    <div class="inline-add">
+      <input type="text" id="newProjectName" placeholder="Název projektu" enterkeyhint="done">
+      <button class="btn btn-primary btn-icon" onclick="addNewProject()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+    </div>
+    <div id="projectList">
+      <!-- Dynamický obsah -->
+    </div>
+
+    <div class="export-section">
+      <h3 style="font-size:15px;margin-bottom:12px;color:var(--text-secondary)">Export dat</h3>
+
+      <div class="form-group">
+        <label>Měsíc (prázdné = celý projekt)</label>
+        <input type="month" id="exportMonth">
+      </div>
+
+      <button class="btn btn-green btn-full mt-8" onclick="doExport()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Stáhnout CSV
+      </button>
+    </div>
+
+    <div style="margin-top:32px;padding-top:16px;border-top:1px solid var(--border)">
+      <p class="text-sm text-muted text-center">SolarTrack v1.0</p>
+      <p class="text-sm text-muted text-center">Data uložena lokálně v zařízení</p>
+      <p class="text-sm text-muted text-center" style="margin-top:4px">Offline-first PWA</p>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: NOVÝ ZÁZNAM ============ -->
+  <div class="modal-overlay" id="modalEntry" onclick="closeModalOnBg(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <div class="modal-handle"></div>
+      <div class="modal-title" id="modalEntryTitle">Nový záznam</div>
+
+      <div class="form-group">
+        <label>Zaměstnanec</label>
+        <select id="entryEmployee">
+          <option value="">Vyber zaměstnance...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Datum</label>
+        <input type="date" id="entryDate">
+      </div>
+
+      <div class="form-group">
+        <label>Typ práce</label>
+        <div class="work-type-toggle">
+          <button class="work-type-btn active-hourly" id="btnHourly" onclick="setWorkType('hourly')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Hodinovka
+          </button>
+          <button class="work-type-btn" id="btnTask" onclick="setWorkType('task')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            Úkol / Stringy
+          </button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Hodiny *</label>
+          <input type="number" id="entryHours" placeholder="8" step="0.5" min="0" max="24" inputmode="decimal">
+        </div>
+        <div class="form-group" id="stringsGroup">
+          <label>Stringy</label>
+          <input type="number" id="entryStrings" placeholder="0" min="0" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Čísla stolů</label>
+        <input type="text" id="entryTables" placeholder="např. 3E42, 2E80-1">
+      </div>
+
+      <button class="btn btn-primary btn-full mt-8" id="btnSaveEntry" onclick="saveEntry()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Uložit záznam
+      </button>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fabAdd" onclick="openNewEntry()" style="display:none" title="Nový záznam">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  </button>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="pageDashboard" onclick="openPage('pageDashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Záznamy
+    </button>
+    <button class="nav-btn" data-page="pageStats" onclick="openPage('pageStats')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Přehledy
+    </button>
+    <button class="nav-btn" data-page="pageEmployees" onclick="openPage('pageEmployees')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Tým
+    </button>
+    <button class="nav-btn" data-page="pageSettings" onclick="openPage('pageSettings')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      Nastavení
+    </button>
+  </nav>
+
+  <!-- SKRIPTY -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="db.js"></script>
+  <script src="charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
